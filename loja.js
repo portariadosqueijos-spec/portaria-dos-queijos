@@ -19,7 +19,14 @@ compactScreen.addEventListener("change", () => {
   const ingredients = modalContent.querySelector(".ingredient-details");
   if (ingredients) ingredients.open = !compactScreen.matches;
 });
-const whatsappBase = "https://wa.me/5582920059703?text=";
+const whatsappBase = "https://wa.me/5582999802770?text=";
+const orderLeadTime = 2;
+const maceioDate = new Intl.DateTimeFormat("en", {
+  timeZone: "America/Maceio", year: "numeric", month: "2-digit", day: "2-digit"
+});
+const orderDateFormat = new Intl.DateTimeFormat("pt-BR", {
+  dateStyle: "short", timeZone: "UTC"
+});
 let activeProduct;
 let returnFocus;
 
@@ -78,34 +85,48 @@ function scheduleCover() {
 document.addEventListener("visibilitychange", scheduleCover);
 scheduleCover();
 
-function whatsappOrder(lines, { name = "", mode = "later", area = "", other = false } = {}) {
-  const greeting = name ? "Olá, sou " + name + "! Segue meu pedido." : "Olá! Segue meu pedido.";
+function earliestOrderDate(now = new Date()) {
+  const date = Object.fromEntries(maceioDate.formatToParts(now).map(({ type, value }) => [type, value]));
+  return new Date(Date.UTC(+date.year, date.month - 1, +date.day + orderLeadTime)).toISOString().slice(0, 10);
+}
+
+function displayOrderDate(date) {
+  return orderDateFormat.format(new Date(date + "T00:00:00Z"));
+}
+
+function whatsappOrder(lines, { name, date, mode, area, other }) {
+  const greeting = name ? "Olá, sou " + name + "! Gostaria de fazer uma encomenda." : "Olá! Gostaria de fazer uma encomenda.";
   const items = lines.map(line => {
     const product = products.get(line.id);
     const option = product.own ? (line.variant === "own" ? " (na minha tábua)" : " (completa)") : "";
-    const amount = money.format(line.quantity * unitPrice(line));
-    return line.quantity + " × *" + product.name + "*" + option + " — " + amount;
+    const price = unitPrice(line);
+    const amount = money.format(line.quantity * price);
+    const pricing = line.quantity > 1 ? money.format(price) + " cada · " + amount : amount;
+    return "• " + line.quantity + " × *" + product.name + "*" + option + " — " + pricing;
   });
-  const parts = [greeting, items.join("\n")];
+  const order = ["*Itens da encomenda*", ...items];
   if (lines.length > 1) {
-    const subtotal = lines.reduce((sum, line) => sum + line.quantity * unitPrice(line), 0);
-    parts.push("*Subtotal dos produtos:* " + money.format(subtotal));
+    const productsTotal = lines.reduce((sum, line) => sum + line.quantity * unitPrice(line), 0);
+    order.push("*Subtotal dos produtos:* " + money.format(productsTotal));
   }
+  const options = { pickup: "Retirada", delivery: "Entrega", later: "A combinar" };
+  const shipping = [
+    "*Data desejada:* " + displayOrderDate(date),
+    "*Recebimento:* " + options[mode]
+  ];
+  if (area && mode !== "pickup") shipping.push((other ? "*Localidade:* " : "*Bairro:* ") + area);
   if (mode === "pickup") {
-    parts.push("*Retirada* em data e local a combinar.");
+    shipping.push("*Horário e local da retirada:* a combinar");
   } else if (mode === "delivery") {
-    parts.push("*Entrega:* " + (area ? area + " · " : "") + "frete a confirmar.");
-  } else {
-    const place = area ? (other ? " Localidade: " : " Bairro: ") + area + "." : "";
-    parts.push("Entrega ou retirada a combinar." + place);
+    shipping.push("*Frete:* a consultar" + (area ? "" : " conforme a localidade"));
   }
+  const parts = [greeting, order.join("\n"), shipping.join("\n"), "Podem confirmar a disponibilidade para essa data?"];
   return whatsappBase + encodeURIComponent(parts.join("\n\n"));
 }
 
 function refreshOrder() {
   const variant = modalContent.querySelector('input[value="own"]:checked') ? "own" : "standard";
   const line = { id: activeProduct.id, variant, quantity: 1 };
-  modalContent.querySelector(".product-order").href = whatsappOrder([line]);
   modalContent.querySelector("#product-price").textContent = money.format(unitPrice(line));
 }
 
@@ -115,6 +136,7 @@ function showProduct(product) {
     <label><input type="radio" name="mount" value="complete" checked><span>Completa</span><strong>${money.format(product.price)}</strong></label>
     <label><input type="radio" name="mount" value="own"><span>Na sua tábua</span><strong>${money.format(product.own)}</strong></label></fieldset>` : "";
   const photo = product.photo || "assets/" + product.id + ".webp";
+  const questionLink = whatsappBase + encodeURIComponent("Olá! Gostaria de saber mais sobre " + product.name + ".");
   const preview = `<picture><source media="(max-width: 640px), (max-width: 940px) and (max-height: 520px)" srcset="assets/${product.id}-224.webp"><img class="modal-image" src="${photo}" alt=""></picture>`;
   const entries = product.ingredients.map(([label, value]) => `<dt>${label}</dt><dd>${value}</dd>`).join("");
   modalContent.innerHTML = `<div class="modal-grid">
@@ -122,8 +144,8 @@ function showProduct(product) {
     <div class="product-heading"><p class="modal-meta">${catalog.groups[product.group]} · ${product.size}</p><h2 id="product-title">${product.name}</h2></div>
     <div class="modal-text"><p class="product-intro">${product.summary}</p>${options}
       <details class="ingredient-details" ${compactScreen.matches ? "" : "open"}><summary>Ingredientes e detalhes</summary><dl class="ingredients">${entries}</dl><p class="included">${product.includes}</p></details>
-      <p class="reserve-note">Reserva com 50% via Pix. Entrega ou retirada em Maceió.</p>
-      <a class="product-order" target="_blank" rel="noopener noreferrer">Pedir pelo WhatsApp</a></div></div>
+      <p class="reserve-note">Encomendas com pelo menos 2 dias de antecedência.</p>
+      <a class="product-order" href="${questionLink}" target="_blank" rel="noopener noreferrer">Tirar dúvidas no WhatsApp</a></div></div>
     <div class="product-purchase"><div><span>Valor unitário</span><strong id="product-price" aria-live="polite"></strong></div><button type="button" class="button wine add-to-cart" aria-label="Adicionar ao carrinho"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-bag"/></svg><span class="action-long">Adicionar ao carrinho</span><span class="action-short">Adicionar</span></button></div>`;
   refreshOrder();
   if (!dialog.open) dialog.showModal();
@@ -136,6 +158,10 @@ const cartList = document.querySelector("#cart-lines");
 const customerName = document.querySelector("#customer-name");
 const neighborhood = document.querySelector("#neighborhood");
 const otherArea = document.querySelector("#other-area");
+const orderDate = document.querySelector("#order-date");
+const dateHint = document.querySelector("#date-hint");
+const dateError = document.querySelector("#date-error");
+const checkoutButton = document.querySelector("#checkout-link");
 const mobileBasket = document.querySelector(".mobile-basket");
 const cartStorageKey = "portaria-dos-queijos:carrinho:v1";
 let cart = readCart();
@@ -171,6 +197,24 @@ function saveCart() {
   renderCart();
 }
 
+function validateOrderDate(showMissing = false) {
+  const earliest = earliestOrderDate();
+  orderDate.min = earliest;
+  dateHint.textContent = "Antecedência mínima de 2 dias. A partir de " + displayOrderDate(earliest) + ".";
+  let error = "";
+  if (orderDate.validity.badInput) {
+    error = "Informe uma data válida.";
+  } else if (orderDate.validity.rangeUnderflow) {
+    error = "Essa data está muito próxima. Escolha " + displayOrderDate(earliest) + " ou depois.";
+  } else if (showMissing && !orderDate.value) {
+    error = "Escolha a data desejada para enviar o pedido.";
+  }
+  dateError.textContent = error;
+  dateError.hidden = !error;
+  orderDate.setAttribute("aria-invalid", String(Boolean(error)));
+  return orderDate.validity.valid;
+}
+
 function updateCheckout() {
   const mode = document.querySelector('input[name="fulfillment"]:checked').value;
   const pickup = mode === "pickup";
@@ -188,9 +232,7 @@ function updateCheckout() {
   if (!pickup && area) overview.push(area);
   if (!name && !area && mode === "later") overview.push("Dados opcionais");
   document.querySelector("#checkout-overview").textContent = overview.filter(Boolean).join(" · ");
-  const checkoutLink = document.querySelector("#checkout-link");
-  if (cart.length) checkoutLink.href = whatsappOrder(cart, { name, mode, area, other: neighborhood.value === "other" });
-  else checkoutLink.removeAttribute("href");
+  return { name, mode, area, other: neighborhood.value === "other" };
 }
 function renderCart() {
   const count = cart.reduce((sum, line) => sum + line.quantity, 0);
@@ -219,6 +261,7 @@ function renderCart() {
       <div class="line-total"><small>Subtotal</small><strong>${money.format(unitPrice(line) * line.quantity)}</strong></div></li>`;
   }).join("");
   updateCheckout();
+  validateOrderDate();
 }
 function announce(message) {
   document.querySelector("#cart-status").textContent = message;
@@ -250,6 +293,18 @@ cartList.addEventListener("click", event => {
 });
 document.querySelector(".checkout-fields").addEventListener("input", updateCheckout);
 document.querySelector(".checkout-fields").addEventListener("change", updateCheckout);
+orderDate.addEventListener("focus", () => validateOrderDate(orderDate.getAttribute("aria-invalid") === "true"));
+orderDate.addEventListener("input", () => validateOrderDate());
+orderDate.addEventListener("change", () => validateOrderDate());
+checkoutButton.addEventListener("click", () => {
+  if (!cart.length) return;
+  if (!validateOrderDate(true)) {
+    orderDate.focus();
+    return;
+  }
+  const url = whatsappOrder(cart, { ...updateCheckout(), date: orderDate.value });
+  window.open(url, "_blank", "noopener,noreferrer");
+});
 window.addEventListener("storage", event => {
   if (event.key === cartStorageKey || event.key === null) {
     cart = readCart();
