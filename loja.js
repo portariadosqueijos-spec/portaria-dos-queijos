@@ -86,7 +86,7 @@ function displayOrderDate(date) {
 }
 
 function whatsappOrder(lines, { name, date, mode, area, other }) {
-  const greeting = name ? "Olá, sou " + name + "! Gostaria de reservar esta encomenda." : "Olá! Gostaria de reservar esta encomenda.";
+  const greeting = name ? "Olá, sou " + name + "! Gostaria de solicitar a reserva dos itens abaixo." : "Olá! Gostaria de solicitar a reserva dos itens abaixo.";
   const items = lines.map(line => {
     const product = products.get(line.id);
     const option = product.own ? (line.variant === "own" ? " (na minha tábua)" : " (completa)") : "";
@@ -95,7 +95,7 @@ function whatsappOrder(lines, { name, date, mode, area, other }) {
     const pricing = line.quantity > 1 ? money.format(price) + " cada · " + amount : amount;
     return "• " + line.quantity + " × *" + product.name + "*" + option + " — " + pricing;
   });
-  const order = ["*Itens da encomenda*", ...items];
+  const order = ["*Itens da reserva*", ...items];
   if (lines.length > 1) {
     const productsTotal = lines.reduce((sum, line) => sum + line.quantity * unitPrice(line), 0);
     order.push("*Subtotal dos produtos:* " + money.format(productsTotal));
@@ -252,7 +252,7 @@ function renderCart() {
     return `<li class="cart-line"><img src="assets/${line.id}-224.webp" width="67" height="67" alt="">
       <div class="line-content"><strong class="line-name">${product.name}</strong><div class="line-meta">${meta}</div>
         <div class="line-controls"><div class="quantity-control"><button type="button" data-delta="-1" data-index="${index}" aria-label="Diminuir quantidade de ${name}" ${line.quantity === 1 ? "disabled" : ""}>−</button><span aria-label="Quantidade">${line.quantity}</span><button type="button" data-delta="1" data-index="${index}" aria-label="Aumentar quantidade de ${name}">+</button></div>
-        <button type="button" class="edit-line" data-edit="${index}" aria-label="Editar ${name}" aria-haspopup="dialog">Editar</button>
+
         <button type="button" class="remove-item" data-remove="${index}" aria-label="Remover ${name}">Remover</button></div></div>
       <div class="line-total"><strong>${money.format(unitPrice(line) * line.quantity)}</strong></div></li>`;
   }).join("");
@@ -266,11 +266,6 @@ function announce(message) {
 cartList.addEventListener("click", event => {
   const button = event.target.closest("button");
   if (!button) return;
-  if (button.hasAttribute("data-edit")) {
-    const line = cart[Number(button.dataset.edit)];
-    openLayer({ type: "edit", id: line.id, variant: line.variant });
-    return;
-  }
   const index = Number(button.dataset.remove ?? button.dataset.index);
   const line = cart[index];
   if (!line) return;
@@ -301,7 +296,6 @@ window.addEventListener("storage", event => {
   if (event.key === cartStorageKey || event.key === null) {
     cart = readCart();
     renderCart();
-    if (editDialog.open) dismissLayer();
   }
 });
 
@@ -321,7 +315,7 @@ function syncDialogs() {
     cartDialog.querySelector(".cart-body").scrollTop = 0;
     cartDialog.querySelector(".cart-close").focus({ preventScroll: true });
   }
-  syncLayer();
+  syncPhoto();
 }
 function openCart(fromProduct = false) {
   if (!fromProduct) returnFocus = document.activeElement;
@@ -354,7 +348,7 @@ cards.forEach(card => {
 });
 modalContent.addEventListener("click", event => {
   if (event.target.closest(".photo-trigger")) {
-    openLayer({ type: "photo", id: activeProduct.id });
+    openPhoto();
     return;
   }
   if (!event.target.closest(".add-to-cart")) return;
@@ -387,109 +381,39 @@ for (const panel of [dialog, cartDialog]) {
 
 const photoDialog = document.querySelector("#photo-dialog");
 const fullPhoto = document.querySelector("#full-photo");
-const editDialog = document.querySelector("#edit-dialog");
-const editForm = document.querySelector("#line-form");
-const editProduct = document.querySelector("#edit-product");
-const editQuantity = document.querySelector("#edit-quantity");
-const editMount = document.querySelector("#edit-mount");
-let editReturnItem;
 
-function openLayer(layer) {
+function openPhoto() {
+  const layer = { type: "photo", id: activeProduct.id };
   history.pushState({ ...history.state, layer }, "", location.href);
-  syncLayer();
+  syncPhoto();
 }
-function dismissLayer() {
-  if (history.state?.layer) history.back();
+
+function dismissPhoto() {
+  if (history.state?.layer?.type === "photo") history.back();
 }
-function findLine(id, variant) {
-  return cart.find(line => line.id === id && line.variant === variant);
-}
-function syncLayer() {
+
+function syncPhoto() {
   const layer = history.state?.layer;
-  const photo = dialog.open && layer?.type === "photo" && layer.id === activeProduct.id;
-  const line = cartDialog.open && layer?.type === "edit" && findLine(layer.id, layer.variant);
-  if (!photo && photoDialog.open) photoDialog.close();
-  if (!line && editDialog.open) editDialog.close();
-  if (photo && !photoDialog.open) {
+  const show = dialog.open && layer?.type === "photo" && layer.id === activeProduct.id;
+  if (!show && photoDialog.open) photoDialog.close();
+  if (show && !photoDialog.open) {
     document.querySelector("#photo-title").textContent = activeProduct.name;
     fullPhoto.alt = "Foto inteira de " + activeProduct.name;
     fullPhoto.src = activeProduct.fullPhoto || "assets/" + activeProduct.id + ".webp";
     photoDialog.showModal();
   }
-  if (line && !editDialog.open) {
-    editReturnItem = line;
-    editProduct.value = line.id;
-    editForm.elements["edit-variant"].value = line.variant;
-    editQuantity.value = line.quantity;
-    editForm.querySelector('[type="submit"]').disabled = false;
-    updateEditPreview();
-    editDialog.showModal();
-  }
 }
 
-function updateEditPreview() {
-  const product = products.get(editProduct.value);
-  editMount.hidden = !product.own;
-  editMount.disabled = !product.own;
-  document.querySelector("#edit-standard-price").textContent = money.format(product.price);
-  document.querySelector("#edit-own-price").textContent = product.own ? money.format(product.own) : "";
-  const variant = product.own ? editForm.elements["edit-variant"].value : "standard";
-  const unit = unitPrice({ id: product.id, variant });
-  const quantity = editQuantity.valueAsNumber;
-  const valid = Number.isSafeInteger(quantity) && quantity > 0;
-  editQuantity.setCustomValidity(valid ? "" : "Informe uma quantidade inteira maior que zero.");
-  document.querySelector("#edit-minus").disabled = !(quantity > 1);
-  document.querySelector("#edit-unit").textContent = money.format(unit);
-  document.querySelector("#edit-line-total").textContent = valid ? money.format(unit * quantity) : "—";
-}
-editForm.addEventListener("input", event => {
-  if (event.target === editProduct) editForm.elements["edit-variant"].value = "standard";
-  updateEditPreview();
-});
-for (const [selector, delta] of [["#edit-minus", -1], ["#edit-plus", 1]]) {
-  document.querySelector(selector).addEventListener("click", () => {
-    editQuantity.value = Math.max(1, (editQuantity.valueAsNumber || 0) + delta);
-    updateEditPreview();
-  });
-}
-editForm.addEventListener("submit", event => {
+photoDialog.querySelector(".layer-close").addEventListener("click", dismissPhoto);
+photoDialog.addEventListener("cancel", event => {
   event.preventDefault();
-  const layer = history.state?.layer;
-  if (layer?.type !== "edit" || !editForm.reportValidity()) return;
-  const original = findLine(layer.id, layer.variant);
-  if (!original) { dismissLayer(); return; }
-  const id = editProduct.value;
-  const variant = products.get(id).own ? editForm.elements["edit-variant"].value : "standard";
-  const quantity = editQuantity.valueAsNumber;
-  const existing = findLine(id, variant);
-  if (existing && existing !== original) {
-    existing.quantity += quantity;
-    cart.splice(cart.indexOf(original), 1);
-    editReturnItem = existing;
-  } else {
-    Object.assign(original, { id, variant, quantity });
-    editReturnItem = original;
-  }
-  editForm.querySelector('[type="submit"]').disabled = true;
-  saveCart();
-  announce("Alterações salvas. Subtotal dos produtos: " + money.format(subtotal()) + ".");
-  dismissLayer();
+  dismissPhoto();
 });
-editDialog.addEventListener("close", () => {
-  if (!cartDialog.open || !editReturnItem) return;
-  const index = cart.indexOf(editReturnItem);
-  (cartList.querySelector('[data-edit="' + index + '"]') || cartDialog.querySelector(".cart-close")).focus({ preventScroll: true });
+photoDialog.addEventListener("click", event => {
+  if (event.target !== photoDialog) return;
+  const box = photoDialog.getBoundingClientRect();
+  if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dismissPhoto();
 });
-document.querySelector(".cancel-edit").addEventListener("click", dismissLayer);
-for (const panel of [editDialog, photoDialog]) {
-  panel.querySelector(".layer-close").addEventListener("click", dismissLayer);
-  panel.addEventListener("cancel", event => { event.preventDefault(); dismissLayer(); });
-  panel.addEventListener("click", event => {
-    if (event.target !== panel) return;
-    const box = panel.getBoundingClientRect();
-    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dismissLayer();
-  });
-}
 window.addEventListener("popstate", syncDialogs);
 window.addEventListener("hashchange", syncDialogs);
 renderCart();
