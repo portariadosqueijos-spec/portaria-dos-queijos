@@ -253,7 +253,11 @@ function renderCart() {
       <div class="line-content"><strong class="line-name">${product.name}</strong><div class="line-meta">${meta}</div>
         <div class="line-controls"><div class="quantity-control"><button type="button" data-delta="-1" data-index="${index}" aria-label="Diminuir quantidade de ${name}" ${line.quantity === 1 ? "disabled" : ""}>−</button><span aria-label="Quantidade">${line.quantity}</span><button type="button" data-delta="1" data-index="${index}" aria-label="Aumentar quantidade de ${name}">+</button></div>
 
-        <button type="button" class="remove-item" data-remove="${index}" aria-label="Remover ${name}">Remover</button></div></div>
+        <button type="button" class="remove-item" data-remove="${index}" aria-label="Remover ${name}" title="Remover item">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <use href="#i-x"/>
+          </svg>
+        </button></div></div>
       <div class="line-total"><strong>${money.format(unitPrice(line) * line.quantity)}</strong></div></li>`;
   }).join("");
   updateCheckout();

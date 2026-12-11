@@ -137,7 +137,7 @@ dialog::backdrop{background:#1f1112b5;backdrop-filter:blur(4px)}
 .mobile-basket{display:none}
 .catalog-shipping{display:flex;align-items:center;justify-content:center;gap:10px;padding:18px 16px;margin-top:30px;background:#f3ede4;border-radius:7px;font-size:.97rem;color:#554539}
 .catalog-shipping>.icon{color:var(--wine);width:21px;height:21px}
-.product-order,.continue-shopping,.remove-item{display:inline-block;padding:8px 0;color:var(--wine);font-size:.9rem;text-decoration:underline;text-underline-offset:4px;font-weight:700;border:0;background:transparent}
+.product-order,.continue-shopping{display:inline-block;padding:8px 0;color:var(--wine);font-size:.9rem;text-decoration:underline;text-underline-offset:4px;font-weight:700;border:0;background:transparent}
 .product-order{margin-top:9px}
 .product-purchase,.cart-summary{border-top:1px solid var(--line);background:var(--paper);padding:14px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .product-purchase{position:sticky;bottom:0;z-index:1}
@@ -171,7 +171,19 @@ dialog::backdrop{background:#1f1112b5;backdrop-filter:blur(4px)}
 .quantity-control button{display:grid;place-items:center;background:transparent;border:0;width:42px;min-height:42px;font-size:1.2rem}
 .quantity-control button:disabled{opacity:.35;cursor:default}
 .quantity-control span{min-width:16px;text-align:center;font-weight:700}
-.remove-item{padding:9px 3px;font-weight:400;min-height:44px}
+.remove-item{
+  display:grid;
+  place-items:center;
+  width:44px;
+  height:44px;
+  padding:0;
+  border:0;
+  border-radius:6px;
+  background:transparent;
+  color:var(--wine);
+}
+.remove-item:hover{background:#f2e4e5}
+.remove-item>.icon{width:18px;height:18px}
 .continue-shopping{min-height:44px}
 .checkout-fields{border-top:1px solid var(--line);padding-top:17px;margin-top:1px}
 .checkout-fields>label,#delivery-fields label{display:block;margin:14px 0 5px;font-size:.94rem;font-weight:700}
@@ -447,7 +459,6 @@ body:has(dialog[open]) .floating-whatsapp{display:none}
   .line-controls .quantity-control button{width:44px;height:44px;position:relative;isolation:isolate;border-radius:5px;font-size:1.1rem}
   .line-controls .quantity-control button::before{content:"";position:absolute;z-index:-1;inset:7px 5px;background:#f4eee6;border:1px solid var(--line);border-radius:5px}
   .line-controls .quantity-control span{min-width:12px}
-  .line-controls .remove-item{min-width:44px;font-size:.87rem}
   .continue-shopping{font-size:.88rem;padding-block:4px}
   .date-field{padding:10px 0 3px}
   .checkout-fields>.reserve-note{font-size:.82rem;line-height:1.35}
