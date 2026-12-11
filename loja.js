@@ -10,15 +10,7 @@ const navigation = document.querySelector("#nav");
 const filters = [...document.querySelectorAll("[data-filter]")];
 const cards = [...document.querySelectorAll(".card")];
 const compactScreen = window.matchMedia("(max-width: 640px), (max-width: 940px) and (max-height: 520px)");
-const checkoutDetails = document.querySelector(".checkout-details");
 let selectedSlide = 0;
-let feedbackTimer;
-checkoutDetails.open = !compactScreen.matches;
-compactScreen.addEventListener("change", () => {
-  checkoutDetails.open = !compactScreen.matches;
-  const ingredients = modalContent.querySelector(".ingredient-details");
-  if (ingredients) ingredients.open = !compactScreen.matches;
-});
 const whatsappBase = "https://wa.me/5582999802770?text=";
 const orderLeadTime = 2;
 const maceioDate = new Intl.DateTimeFormat("en", {
@@ -137,10 +129,11 @@ function showProduct(product) {
     <label><input type="radio" name="mount" value="own"><span>Na sua tábua</span><strong>${money.format(product.own)}</strong></label></fieldset>` : "";
   const photo = product.photo || "assets/" + product.id + ".webp";
   const questionLink = whatsappBase + encodeURIComponent("Olá! Gostaria de saber mais sobre " + product.name + ".");
-  const preview = `<picture><source media="(max-width: 640px), (max-width: 940px) and (max-height: 520px)" srcset="assets/${product.id}-224.webp"><img class="modal-image" src="${photo}" alt=""></picture>`;
+  const mobileSource = product.photo ? "" : `<source media="(max-width: 640px), (max-width: 940px) and (max-height: 520px)" srcset="assets/${product.id}-480.webp">`;
+  const preview = `<picture>${mobileSource}<img class="modal-image" src="${photo}" alt=""></picture>`;
   const entries = product.ingredients.map(([label, value]) => `<dt>${label}</dt><dd>${value}</dd>`).join("");
   modalContent.innerHTML = `<div class="modal-grid">
-    <button class="photo-trigger" type="button" aria-haspopup="dialog" aria-label="Ver foto inteira de ${product.name}">${preview}<span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><use href="#i-expand"/></svg><span>Ver foto inteira</span></span></button>
+    <button class="photo-trigger" type="button" aria-haspopup="dialog" aria-label="Ver foto inteira de ${product.name}">${preview}<span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><use href="#i-expand"/></svg><span>Ampliar foto</span></span></button>
     <div class="product-heading"><p class="modal-meta">${catalog.groups[product.group]} · ${product.size}</p><h2 id="product-title">${product.name}</h2></div>
     <div class="modal-text"><p class="product-intro">${product.summary}</p>${options}
       <details class="ingredient-details" ${compactScreen.matches ? "" : "open"}><summary>Ingredientes e detalhes</summary><dl class="ingredients">${entries}</dl><p class="included">${product.includes}</p></details>
@@ -200,7 +193,8 @@ function saveCart() {
 function validateOrderDate(showMissing = false) {
   const earliest = earliestOrderDate();
   orderDate.min = earliest;
-  dateHint.textContent = "Antecedência mínima de 2 dias. A partir de " + displayOrderDate(earliest) + ".";
+  orderDate.toggleAttribute("data-has-date", Boolean(orderDate.value || orderDate.validity.badInput));
+  dateHint.textContent = "No mínimo 2 dias de antecedência. A partir de " + displayOrderDate(earliest) + ".";
   let error = "";
   if (orderDate.validity.badInput) {
     error = "Informe uma data válida.";
@@ -217,22 +211,18 @@ function validateOrderDate(showMissing = false) {
 
 function updateCheckout() {
   const mode = document.querySelector('input[name="fulfillment"]:checked').value;
-  const pickup = mode === "pickup";
-  document.querySelector("#delivery-fields").hidden = pickup;
+  const delivery = mode === "delivery";
+  document.querySelector("#delivery-fields").hidden = !delivery;
   document.querySelector("#other-area-field").hidden = neighborhood.value !== "other";
   const notes = {
-    pickup: "Retirada a combinar pelo WhatsApp. Sem taxa de entrega.",
-    delivery: "Frete a consultar conforme a localidade. O subtotal inclui apenas os produtos.",
-    later: "Entrega em Maceió ou retirada. O frete é consultado conforme a localidade."
+    pickup: "Local e horário a combinar pelo WhatsApp.",
+    delivery: "Frete a consultar conforme a localidade.",
+    later: "Combine a entrega ou a retirada pelo WhatsApp."
   };
   document.querySelector("#shipping-note").textContent = notes[mode];
   const name = customerName.value.trim();
   const area = neighborhood.value === "other" ? otherArea.value.trim() : neighborhood.value;
-  const overview = [name, { pickup: "Retirada", delivery: "Entrega", later: "A combinar" }[mode]];
-  if (!pickup && area) overview.push(area);
-  if (!name && !area && mode === "later") overview.push("Dados opcionais");
-  document.querySelector("#checkout-overview").textContent = overview.filter(Boolean).join(" · ");
-  return { name, mode, area, other: neighborhood.value === "other" };
+  return { name, mode, area: delivery ? area : "", other: neighborhood.value === "other" };
 }
 function renderCart() {
   const count = cart.reduce((sum, line) => sum + line.quantity, 0);
@@ -253,12 +243,13 @@ function renderCart() {
     const product = products.get(line.id);
     const variant = variantLabel(line);
     const name = product.name + (variant ? " (" + variant + ")" : "");
+    const meta = [variant, line.quantity > 1 ? money.format(unitPrice(line)) + " por unidade" : ""].filter(Boolean).join(" · ");
     return `<li class="cart-line"><img src="assets/${line.id}-224.webp" width="67" height="67" alt="">
-      <div class="line-content"><strong class="line-name">${product.name}</strong><div class="line-meta">${variant ? variant + " · " : ""}${money.format(unitPrice(line))} por unidade</div>
+      <div class="line-content"><strong class="line-name">${product.name}</strong><div class="line-meta">${meta}</div>
         <div class="line-controls"><div class="quantity-control"><button type="button" data-delta="-1" data-index="${index}" aria-label="Diminuir quantidade de ${name}" ${line.quantity === 1 ? "disabled" : ""}>−</button><span aria-label="Quantidade">${line.quantity}</span><button type="button" data-delta="1" data-index="${index}" aria-label="Aumentar quantidade de ${name}">+</button></div>
         <button type="button" class="edit-line" data-edit="${index}" aria-label="Editar ${name}" aria-haspopup="dialog">Editar</button>
         <button type="button" class="remove-item" data-remove="${index}" aria-label="Remover ${name}">Remover</button></div></div>
-      <div class="line-total"><small>Subtotal</small><strong>${money.format(unitPrice(line) * line.quantity)}</strong></div></li>`;
+      <div class="line-total"><strong>${money.format(unitPrice(line) * line.quantity)}</strong></div></li>`;
   }).join("");
   updateCheckout();
   validateOrderDate();
@@ -373,18 +364,7 @@ modalContent.addEventListener("click", event => {
   else cart.push({ id, variant, quantity: 1 });
   saveCart();
   announce(activeProduct.name + " adicionado ao carrinho.");
-  if (compactScreen.matches) {
-    dismissDialog();
-    const barQuantity = document.querySelector("#bar-quantity");
-    const countLabel = barQuantity.textContent;
-    clearTimeout(feedbackTimer);
-    barQuantity.textContent = "· Adicionado ✓";
-    feedbackTimer = setTimeout(() => {
-      if (barQuantity.textContent === "· Adicionado ✓") barQuantity.textContent = countLabel;
-    }, 1900);
-  } else {
-    openCart(true);
-  }
+  openCart(true);
 });
 document.querySelectorAll("[data-open-cart]").forEach(button => button.addEventListener("click", () => openCart()));
 document.querySelectorAll("[data-shop]").forEach(button => button.addEventListener("click", continueShopping));
