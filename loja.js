@@ -40,7 +40,7 @@ navigation.addEventListener("click", () => toggleMenu(false));
 window.matchMedia("(max-width: 760px)").addEventListener("change", () => toggleMenu(false));
 
 function updateNavigation() {
-  const sections = ["inicio", "catalogo", "encomendas"];
+  const sections = ["inicio", "cardapio", "encomendas"];
   const current = sections.filter(id => document.getElementById(id).getBoundingClientRect().top <= 130).pop() || "inicio";
   for (const link of navigation.querySelectorAll("a")) {
     if (link.hash === "#" + current) link.setAttribute("aria-current", "location");
@@ -114,14 +114,16 @@ function showProduct(product) {
   const options = product.own ? `<fieldset class="options product-options"><legend>Escolha a montagem</legend>
     <label><input type="radio" name="mount" value="complete" checked><span>Completa</span><strong>${money.format(product.price)}</strong></label>
     <label><input type="radio" name="mount" value="own"><span>Na sua tábua</span><strong>${money.format(product.own)}</strong></label></fieldset>` : "";
+  const photo = product.photo || "assets/" + product.id + ".webp";
+  const preview = `<picture><source media="(max-width: 640px), (max-width: 940px) and (max-height: 520px)" srcset="assets/${product.id}-224.webp"><img class="modal-image" src="${photo}" alt=""></picture>`;
   const entries = product.ingredients.map(([label, value]) => `<dt>${label}</dt><dd>${value}</dd>`).join("");
   modalContent.innerHTML = `<div class="modal-grid">
-    <button class="photo-trigger" type="button" aria-haspopup="dialog" aria-label="Ver foto inteira de ${product.name}"><img class="modal-image" src="assets/${product.id}.webp" alt=""><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><use href="#i-expand"/></svg><span>Ver foto inteira</span></span></button>
+    <button class="photo-trigger" type="button" aria-haspopup="dialog" aria-label="Ver foto inteira de ${product.name}">${preview}<span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><use href="#i-expand"/></svg><span>Ver foto inteira</span></span></button>
     <div class="product-heading"><p class="modal-meta">${catalog.groups[product.group]} · ${product.size}</p><h2 id="product-title">${product.name}</h2></div>
-    <div class="modal-text">${options}
-      <details class="ingredient-details" ${compactScreen.matches ? "" : "open"}><summary>Ingredientes e o que acompanha</summary><dl class="ingredients">${entries}</dl><p class="included">${product.includes}</p></details>
-      <p class="reserve-note">Pix à vista · Reserva com sinal de 50%. Entrega com frete a consultar ou retirada em Maceió.</p>
-      <a class="product-order" target="_blank" rel="noopener noreferrer">Pedir só este produto pelo WhatsApp</a></div></div>
+    <div class="modal-text"><p class="product-intro">${product.summary}</p>${options}
+      <details class="ingredient-details" ${compactScreen.matches ? "" : "open"}><summary>Ingredientes e detalhes</summary><dl class="ingredients">${entries}</dl><p class="included">${product.includes}</p></details>
+      <p class="reserve-note">Reserva com 50% via Pix. Entrega ou retirada em Maceió.</p>
+      <a class="product-order" target="_blank" rel="noopener noreferrer">Pedir pelo WhatsApp</a></div></div>
     <div class="product-purchase"><div><span>Valor unitário</span><strong id="product-price" aria-live="polite"></strong></div><button type="button" class="button wine add-to-cart" aria-label="Adicionar ao carrinho"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-bag"/></svg><span class="action-long">Adicionar ao carrinho</span><span class="action-short">Adicionar</span></button></div>`;
   refreshOrder();
   if (!dialog.open) dialog.showModal();
@@ -209,7 +211,7 @@ function renderCart() {
     const product = products.get(line.id);
     const variant = variantLabel(line);
     const name = product.name + (variant ? " (" + variant + ")" : "");
-    return `<li class="cart-line"><img src="assets/${line.id}-480.webp" width="67" height="67" alt="">
+    return `<li class="cart-line"><img src="assets/${line.id}-224.webp" width="67" height="67" alt="">
       <div class="line-content"><strong class="line-name">${product.name}</strong><div class="line-meta">${variant ? variant + " · " : ""}${money.format(unitPrice(line))} por unidade</div>
         <div class="line-controls"><div class="quantity-control"><button type="button" data-delta="-1" data-index="${index}" aria-label="Diminuir quantidade de ${name}" ${line.quantity === 1 ? "disabled" : ""}>−</button><span aria-label="Quantidade">${line.quantity}</span><button type="button" data-delta="1" data-index="${index}" aria-label="Aumentar quantidade de ${name}">+</button></div>
         <button type="button" class="edit-line" data-edit="${index}" aria-label="Editar ${name}" aria-haspopup="dialog">Editar</button>
@@ -257,6 +259,10 @@ window.addEventListener("storage", event => {
 });
 
 function syncDialogs() {
+  if (location.hash === "#catalogo") {
+    history.replaceState(history.state, "", "#cardapio");
+    document.getElementById("cardapio").scrollIntoView();
+  }
   const product = products.get(location.hash.replace(/^#produto\//, ""));
   const isCart = location.hash === "#carrinho";
   if (!product && dialog.open) dialog.close();
@@ -278,9 +284,9 @@ function openCart(fromProduct = false) {
   syncDialogs();
 }
 function continueShopping() {
-  history.replaceState(null, "", "#catalogo");
+  history.replaceState(null, "", "#cardapio");
   syncDialogs();
-  const catalogSection = document.querySelector("#catalogo");
+  const catalogSection = document.querySelector("#cardapio");
   catalogSection.setAttribute("tabindex", "-1");
   catalogSection.focus({ preventScroll: true });
   catalogSection.scrollIntoView();
@@ -337,7 +343,7 @@ for (const panel of [dialog, cartDialog]) {
     if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dismissDialog();
   });
   panel.addEventListener("close", () => {
-    if (!dialog.open && !cartDialog.open && location.hash !== "#catalogo" && returnFocus?.isConnected) {
+    if (!dialog.open && !cartDialog.open && location.hash !== "#cardapio" && returnFocus?.isConnected) {
       returnFocus.focus({ preventScroll: true });
     }
   });
