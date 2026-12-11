@@ -99,10 +99,21 @@ dialog::backdrop{background:#1f1112b5;backdrop-filter:blur(4px)}
 .modal-text{padding:32px 30px}
 .modal-text h2{font-size:2rem;margin:7px 16px 12px 0}
 .modal-meta{font-size:.78rem;text-transform:uppercase;color:var(--wine);font-weight:700;letter-spacing:.08em}
-.ingredients{margin:14px 0}
-.ingredients dt{font-weight:700}
-.ingredients dd{margin:0 0 6px;color:var(--muted)}
-.included{border-left:2px solid #bc9274;padding-left:12px;color:#654638;margin-block:17px}
+.product-ingredients{margin-top:14px}
+.product-ingredients h3,.included h3{font:700 1rem/1.3 "DM Sans",Arial,sans-serif;letter-spacing:0}
+.ingredients{display:grid;gap:8px;margin:8px 0 0}
+.ingredients dt{color:var(--wine);font-size:.85rem;font-weight:700}
+.ingredients dd{margin:2px 0 0;color:var(--muted);font-size:.93rem;line-height:1.45}
+.included{
+  margin-block:13px;
+  padding:10px 12px;
+  border-radius:7px;
+  background:#f3ece2;
+  color:#654638;
+  font-size:.91rem;
+  line-height:1.45;
+}
+.included h3{font-size:.9rem;margin-bottom:3px}
 .options{margin:15px 0 0;border:1px solid var(--line);padding:9px 13px;border-radius:6px}
 .options legend{padding:0 5px;font-weight:700}
 .options label{display:flex;align-items:center;gap:8px;padding:5px 0;cursor:pointer}
@@ -350,14 +361,7 @@ body:has(dialog[open]) .floating-whatsapp{display:none}
 .product-heading{grid-area:title;padding:28px 58px 0 30px}
 .product-heading h2{margin:4px 0 0;font-size:2rem;line-height:1.16}
 .modal-text{grid-area:detail;padding-top:8px;min-width:0}
-.product-intro{color:var(--muted);font-size:.96rem;line-height:1.45;margin:4px 0 10px}
 .product-options{margin-top:6px}
-.ingredient-details{margin-top:12px;border-top:1px solid var(--line)}
-.ingredient-details>summary{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:44px;padding:6px 0;list-style:none;font-size:.95rem;font-weight:700;cursor:pointer}
-.ingredient-details>summary::-webkit-details-marker{display:none}
-.ingredient-details>summary::after{content:"";flex:none;width:7px;height:7px;margin:0 5px 3px 4px;border-right:1.5px solid var(--wine);border-bottom:1.5px solid var(--wine);transform:rotate(45deg)}
-.ingredient-details[open]>summary::after{transform:rotate(225deg);margin-bottom:-3px}
-summary:focus-visible{outline:3px solid #c7823f;outline-offset:2px}
 .checkout-fields{border:0;padding:15px 0 4px;margin:0}
 
 @media(max-width:640px),(max-width:940px) and (max-height:520px){
@@ -436,7 +440,6 @@ summary:focus-visible{outline:3px solid #c7823f;outline-offset:2px}
   .product-heading .modal-meta{font-size:.77rem;line-height:1.3;letter-spacing:.02em;text-transform:none}
   .product-heading h2{font-size:clamp(1.37rem,5.8vw,1.8rem);margin-top:4px;letter-spacing:-.035em;overflow-wrap:break-word}
   .modal-text{padding:0}
-  .product-intro{font-size:.89rem;margin:8px 0 0}
   .modal-text .reserve-note{font-size:.84rem;line-height:1.4;margin:6px 0 0}
   .product-order{font-size:.88rem;line-height:1.3;margin:0;min-height:44px;display:inline-flex;align-items:center}
   .product-options,#edit-mount{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:9px 0 0;border:0;padding:0}
@@ -445,10 +448,10 @@ summary:focus-visible{outline:3px solid #c7823f;outline-offset:2px}
   .product-options label:has(:checked),#edit-mount label:has(:checked){background:#f4e8e8;border-color:var(--wine);color:var(--wine)}
   .product-options input,#edit-mount input{grid-row:1 / 3;margin:0}
   .product-options strong,#edit-mount strong{grid-column:2;margin:0;font-size:.89rem}
-  .ingredient-details{margin-top:8px;border-bottom:1px solid var(--line)}
-  .ingredient-details summary{font-size:.92rem}
-  .ingredients{margin:2px 0 7px;line-height:1.4}
-  .included{margin:8px 0 10px}
+  .product-ingredients{margin-top:5px}
+  .product-options+.product-ingredients{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
+  .ingredients dd{font-size:.9rem}
+  .included{margin:11px 0 8px}
   .product-purchase,.cart-summary{flex:none;position:static;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
   .product-purchase .button,.cart-summary .button{min-height:44px;line-height:1.25}
   .cart-head{padding:5px 12px;min-height:54px}

@@ -9,7 +9,6 @@ const menu = document.querySelector(".menu");
 const navigation = document.querySelector("#nav");
 const filters = [...document.querySelectorAll("[data-filter]")];
 const cards = [...document.querySelectorAll(".card")];
-const compactScreen = window.matchMedia("(max-width: 640px), (max-width: 940px) and (max-height: 520px)");
 let selectedSlide = 0;
 const whatsappBase = "https://wa.me/5582999802770?text=";
 const orderLeadTime = 2;
@@ -87,7 +86,7 @@ function displayOrderDate(date) {
 }
 
 function whatsappOrder(lines, { name, date, mode, area, other }) {
-  const greeting = name ? "Olá, sou " + name + "! Gostaria de fazer uma encomenda." : "Olá! Gostaria de fazer uma encomenda.";
+  const greeting = name ? "Olá, sou " + name + "! Gostaria de reservar esta encomenda." : "Olá! Gostaria de reservar esta encomenda.";
   const items = lines.map(line => {
     const product = products.get(line.id);
     const option = product.own ? (line.variant === "own" ? " (na minha tábua)" : " (completa)") : "";
@@ -102,17 +101,19 @@ function whatsappOrder(lines, { name, date, mode, area, other }) {
     order.push("*Subtotal dos produtos:* " + money.format(productsTotal));
   }
   const options = { pickup: "Retirada", delivery: "Entrega", later: "A combinar" };
-  const shipping = [
-    "*Data desejada:* " + displayOrderDate(date),
-    "*Recebimento:* " + options[mode]
-  ];
-  if (area && mode !== "pickup") shipping.push((other ? "*Localidade:* " : "*Bairro:* ") + area);
+  const shipping = [];
+  if (date) shipping.push("*Data desejada:* " + displayOrderDate(date));
+  shipping.push("*Recebimento:* " + options[mode]);
+  if (area && mode === "delivery") shipping.push((other ? "*Localidade:* " : "*Bairro:* ") + area);
   if (mode === "pickup") {
     shipping.push("*Horário e local da retirada:* a combinar");
   } else if (mode === "delivery") {
     shipping.push("*Frete:* a consultar" + (area ? "" : " conforme a localidade"));
   }
-  const parts = [greeting, order.join("\n"), shipping.join("\n"), "Podem confirmar a disponibilidade para essa data?"];
+  const question = date
+    ? "Podem confirmar a disponibilidade para essa data?"
+    : "Podem me informar a disponibilidade?";
+  const parts = [greeting, order.join("\n"), shipping.join("\n"), question];
   return whatsappBase + encodeURIComponent(parts.join("\n\n"));
 }
 
@@ -131,12 +132,16 @@ function showProduct(product) {
   const questionLink = whatsappBase + encodeURIComponent("Olá! Gostaria de saber mais sobre " + product.name + ".");
   const mobileSource = product.photo ? "" : `<source media="(max-width: 640px), (max-width: 940px) and (max-height: 520px)" srcset="assets/${product.id}-480.webp">`;
   const preview = `<picture>${mobileSource}<img class="modal-image" src="${photo}" alt=""></picture>`;
-  const entries = product.ingredients.map(([label, value]) => `<dt>${label}</dt><dd>${value}</dd>`).join("");
+  const entries = product.ingredients.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("");
   modalContent.innerHTML = `<div class="modal-grid">
     <button class="photo-trigger" type="button" aria-haspopup="dialog" aria-label="Ver foto inteira de ${product.name}">${preview}<span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><use href="#i-expand"/></svg><span>Ampliar foto</span></span></button>
     <div class="product-heading"><p class="modal-meta">${catalog.groups[product.group]} · ${product.size}</p><h2 id="product-title">${product.name}</h2></div>
-    <div class="modal-text"><p class="product-intro">${product.summary}</p>${options}
-      <details class="ingredient-details" ${compactScreen.matches ? "" : "open"}><summary>Ingredientes e detalhes</summary><dl class="ingredients">${entries}</dl><p class="included">${product.includes}</p></details>
+    <div class="modal-text">${options}
+      <section class="product-ingredients" aria-labelledby="product-ingredients-title">
+        <h3 id="product-ingredients-title">Ingredientes</h3>
+        <dl class="ingredients">${entries}</dl>
+      </section>
+      <div class="included"><h3>O que acompanha</h3><p>${product.includes}</p></div>
       <p class="reserve-note">Encomendas com pelo menos 2 dias de antecedência.</p>
       <a class="product-order" href="${questionLink}" target="_blank" rel="noopener noreferrer">Tirar dúvidas no WhatsApp</a></div></div>
     <div class="product-purchase"><div><span>Valor unitário</span><strong id="product-price" aria-live="polite"></strong></div><button type="button" class="button wine add-to-cart" aria-label="Adicionar ao carrinho"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-bag"/></svg><span class="action-long">Adicionar ao carrinho</span><span class="action-short">Adicionar</span></button></div>`;
@@ -190,23 +195,21 @@ function saveCart() {
   renderCart();
 }
 
-function validateOrderDate(showMissing = false) {
+function updateOrderDate() {
   const earliest = earliestOrderDate();
   orderDate.min = earliest;
   orderDate.toggleAttribute("data-has-date", Boolean(orderDate.value || orderDate.validity.badInput));
   dateHint.textContent = "No mínimo 2 dias de antecedência. A partir de " + displayOrderDate(earliest) + ".";
   let error = "";
   if (orderDate.validity.badInput) {
-    error = "Informe uma data válida.";
+    error = "Escolha uma data válida ou combine a data pelo WhatsApp.";
   } else if (orderDate.validity.rangeUnderflow) {
-    error = "Essa data está muito próxima. Escolha " + displayOrderDate(earliest) + " ou depois.";
-  } else if (showMissing && !orderDate.value) {
-    error = "Escolha a data desejada para enviar o pedido.";
+    error = "Essa data está muito próxima. Escolha " + displayOrderDate(earliest) + " ou depois, ou combine a data pelo WhatsApp.";
   }
   dateError.textContent = error;
   dateError.hidden = !error;
   orderDate.setAttribute("aria-invalid", String(Boolean(error)));
-  return orderDate.validity.valid;
+  return orderDate.validity.valid ? orderDate.value : "";
 }
 
 function updateCheckout() {
@@ -217,9 +220,11 @@ function updateCheckout() {
   const notes = {
     pickup: "Local e horário a combinar pelo WhatsApp.",
     delivery: "Frete a consultar conforme a localidade.",
-    later: "Combine a entrega ou a retirada pelo WhatsApp."
+    later: ""
   };
-  document.querySelector("#shipping-note").textContent = notes[mode];
+  const note = document.querySelector("#shipping-note");
+  note.textContent = notes[mode];
+  note.hidden = !notes[mode];
   const name = customerName.value.trim();
   const area = neighborhood.value === "other" ? otherArea.value.trim() : neighborhood.value;
   return { name, mode, area: delivery ? area : "", other: neighborhood.value === "other" };
@@ -252,7 +257,7 @@ function renderCart() {
       <div class="line-total"><strong>${money.format(unitPrice(line) * line.quantity)}</strong></div></li>`;
   }).join("");
   updateCheckout();
-  validateOrderDate();
+  updateOrderDate();
 }
 function announce(message) {
   document.querySelector("#cart-status").textContent = message;
@@ -284,16 +289,12 @@ cartList.addEventListener("click", event => {
 });
 document.querySelector(".checkout-fields").addEventListener("input", updateCheckout);
 document.querySelector(".checkout-fields").addEventListener("change", updateCheckout);
-orderDate.addEventListener("focus", () => validateOrderDate(orderDate.getAttribute("aria-invalid") === "true"));
-orderDate.addEventListener("input", () => validateOrderDate());
-orderDate.addEventListener("change", () => validateOrderDate());
+orderDate.addEventListener("focus", () => updateOrderDate());
+orderDate.addEventListener("input", () => updateOrderDate());
+orderDate.addEventListener("change", () => updateOrderDate());
 checkoutButton.addEventListener("click", () => {
   if (!cart.length) return;
-  if (!validateOrderDate(true)) {
-    orderDate.focus();
-    return;
-  }
-  const url = whatsappOrder(cart, { ...updateCheckout(), date: orderDate.value });
+  const url = whatsappOrder(cart, { ...updateCheckout(), date: updateOrderDate() });
   window.open(url, "_blank", "noopener,noreferrer");
 });
 window.addEventListener("storage", event => {
