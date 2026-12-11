@@ -22,21 +22,21 @@
         <ul id="cart-lines" aria-labelledby="cart-items-title"></ul>
       </section>
       <section class="checkout-fields" aria-labelledby="checkout-title">
-        <h3 id="checkout-title">Dados opcionais da reserva</h3>
-        <label for="customer-name">Seu nome <small>(opcional)</small></label>
+        <h3 id="checkout-title">Dados da reserva</h3>
+        <label for="customer-name">Seu nome</label>
         <input id="customer-name" autocomplete="given-name" maxlength="80" placeholder="Como podemos chamar você?">
-        <fieldset id="fulfillment"><legend>Como quer receber? <small>(opcional)</small></legend><div class="fulfillment-choices">
+        <fieldset id="fulfillment"><legend>Como quer receber?</legend><div class="fulfillment-choices">
           <label><input type="radio" name="fulfillment" value="later" checked><span>A combinar</span></label>
           <label><input type="radio" name="fulfillment" value="delivery"><span>Entrega</span></label>
           <label><input type="radio" name="fulfillment" value="pickup"><span>Retirada</span></label>
         </div></fieldset>
-        <div id="delivery-fields"><label for="neighborhood">Bairro de Maceió <small>(opcional)</small></label>
+        <div id="delivery-fields"><label for="neighborhood">Bairro de Maceió</label>
           <select id="neighborhood"><option value="">Selecionar bairro</option><option>Antares</option><option>Barro Duro</option><option>Bebedouro</option><option>Benedito Bentes</option><option>Bom Parto</option><option>Canaã</option><option>Centro</option><option>Chã da Jaqueira</option><option>Chã de Bebedouro</option><option>Cidade Universitária</option><option>Clima Bom</option><option>Cruz das Almas</option><option>Farol</option><option>Feitosa</option><option>Fernão Velho</option><option>Garça Torta</option><option>Gruta de Lourdes</option><option>Guaxuma</option><option>Ipioca</option><option>Jacarecica</option><option>Jacintinho</option><option>Jaraguá</option><option>Jardim Petrópolis</option><option>Jatiúca</option><option>Levada</option><option>Mangabeiras</option><option>Mutange</option><option>Ouro Preto</option><option>Pajuçara</option><option>Pescaria</option><option>Petrópolis</option><option>Pinheiro</option><option>Pitanguinha</option><option>Poço</option><option>Ponta da Terra</option><option>Ponta Grossa</option><option>Ponta Verde</option><option>Pontal da Barra</option><option>Prado</option><option>Riacho Doce</option><option>Rio Novo</option><option>Santa Amélia</option><option>Santa Lúcia</option><option>Santo Amaro</option><option>Santos Dumont</option><option>São Jorge</option><option>Serraria</option><option>Tabuleiro do Martins</option><option>Trapiche da Barra</option><option>Vergel do Lago</option><option value="other">Outra localidade…</option></select>
-          <div id="other-area-field" hidden><label for="other-area">Outra localidade <small>(opcional)</small></label><input id="other-area" type="text" maxlength="100" placeholder="Digite o bairro ou a localidade"></div>
+          <div id="other-area-field" hidden><label for="other-area">Outra localidade</label><input id="other-area" type="text" maxlength="100" placeholder="Digite o bairro ou a localidade"></div>
         </div>
         <p id="shipping-note" class="shipping-note"></p>
         <div class="date-field">
-          <label for="order-date">Data desejada <small>(opcional)</small></label>
+          <label for="order-date">Data desejada</label>
           <div class="date-control">
             <input id="order-date" type="date" aria-describedby="date-hint date-error">
             <span class="date-placeholder" aria-hidden="true">Selecionar data</span>
