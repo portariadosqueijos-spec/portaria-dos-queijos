@@ -490,6 +490,31 @@ body:has(dialog[open]) .floating-whatsapp{display:none}
   .modal-grid{grid-template-areas:"photo title" "photo detail";grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-template-rows:auto 1fr}
 }
 
+@media(min-width:941px){
+  #product-dialog{width:min(900px,calc(100% - 48px))}
+  #product-dialog .modal-grid{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+  #product-dialog .photo-trigger{
+    align-self:start;
+    aspect-ratio:1;
+    margin:24px 0 24px 24px;
+    border-radius:9px;
+  }
+  #product-dialog .close-modal{width:44px;height:44px;margin-bottom:-56px}
+  #product-dialog .product-heading{padding-top:24px}
+  #cart-dialog{width:min(900px,calc(100% - 48px))}
+  #cart-filled{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    align-items:start;
+    gap:24px;
+    padding-top:12px;
+  }
+  #cart-filled>.checkout-fields{
+    border-left:1px solid var(--line);
+    padding:17px 0 4px 24px;
+  }
+}
+
 .product-purchase .button span,.cart-summary .button span{font:inherit;color:inherit}
 .button .action-short{display:none}
 @media(max-width:370px){
