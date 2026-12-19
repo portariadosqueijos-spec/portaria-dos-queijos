@@ -12,8 +12,14 @@ const cards = [...document.querySelectorAll(".card")];
 let selectedSlide = 0;
 const whatsappBase = "https://wa.me/5582999802770?text=";
 const orderLeadTime = 2;
+const orderCutoffHour = 12;
 const maceioDate = new Intl.DateTimeFormat("en", {
-  timeZone: "America/Maceio", year: "numeric", month: "2-digit", day: "2-digit"
+  timeZone: "America/Maceio",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  hourCycle: "h23"
 });
 const orderDateFormat = new Intl.DateTimeFormat("pt-BR", {
   dateStyle: "short", timeZone: "UTC"
@@ -76,9 +82,14 @@ function scheduleCover() {
 document.addEventListener("visibilitychange", scheduleCover);
 scheduleCover();
 
-function earliestOrderDate(now = new Date()) {
-  const date = Object.fromEntries(maceioDate.formatToParts(now).map(({ type, value }) => [type, value]));
-  return new Date(Date.UTC(+date.year, date.month - 1, +date.day + orderLeadTime)).toISOString().slice(0, 10);
+function orderDateBounds(now = new Date()) {
+  const parts = Object.fromEntries(maceioDate.formatToParts(now).map(({ type, value }) => [type, value]));
+  const todayDate = new Date(Date.UTC(+parts.year, parts.month - 1, +parts.day));
+  const today = todayDate.toISOString().slice(0, 10);
+  const hour = Number(parts.hour) % 24;
+  const afterCutoff = hour >= orderCutoffHour;
+  todayDate.setUTCDate(todayDate.getUTCDate() + orderLeadTime + (afterCutoff ? 1 : 0));
+  return { today, earliest: todayDate.toISOString().slice(0, 10), afterCutoff };
 }
 
 function displayOrderDate(date) {
@@ -195,21 +206,38 @@ function saveCart() {
   renderCart();
 }
 
-function updateOrderDate() {
-  const earliest = earliestOrderDate();
-  orderDate.min = earliest;
-  orderDate.toggleAttribute("data-has-date", Boolean(orderDate.value || orderDate.validity.badInput));
-  dateHint.textContent = "No mínimo 2 dias de antecedência. A partir de " + displayOrderDate(earliest) + ".";
-  let error = "";
-  if (orderDate.validity.badInput) {
-    error = "Escolha uma data válida ou combine a data pelo WhatsApp.";
-  } else if (orderDate.validity.rangeUnderflow) {
-    error = "Essa data está muito próxima. Escolha " + displayOrderDate(earliest) + " ou depois, ou combine a data pelo WhatsApp.";
+function updateOrderDate(showIncomplete = true) {
+  const { today, earliest } = orderDateBounds();
+  if (orderDate.min !== earliest) orderDate.min = earliest;
+  const value = orderDate.value;
+  const yearMatch = /^(\d{4})-\d{2}-\d{2}$/.exec(value);
+  const year = yearMatch ? Number(yearMatch[1]) : 0;
+  const isInvalid = orderDate.validity.badInput || (Boolean(value) && (!yearMatch || year < 1000));
+  const hasDate = Boolean(value || orderDate.validity.badInput);
+  if (orderDate.hasAttribute("data-has-date") !== hasDate) {
+    orderDate.toggleAttribute("data-has-date", hasDate);
   }
-  dateError.textContent = error;
-  dateError.hidden = !error;
-  orderDate.setAttribute("aria-invalid", String(Boolean(error)));
-  return orderDate.validity.valid ? orderDate.value : "";
+  const hint = "Encomendas a partir de " + displayOrderDate(earliest) + ".";
+  if (dateHint.textContent !== hint) dateHint.textContent = hint;
+  let error = "";
+  if (isInvalid) {
+    if (showIncomplete) {
+      error = "Escolha uma data válida ou combine a data pelo WhatsApp.";
+    }
+  } else if (orderDate.validity.rangeUnderflow) {
+    if (value < today) {
+      error = "Essa data já passou. Escolha " + displayOrderDate(earliest) + " ou depois, ou combine a data pelo WhatsApp.";
+    } else {
+      error = "Essa data está muito próxima. Escolha " + displayOrderDate(earliest) + " ou depois, ou combine a data pelo WhatsApp.";
+    }
+  }
+  if (dateError.textContent !== error) dateError.textContent = error;
+  if (dateError.hidden !== !error) dateError.hidden = !error;
+  const invalidAttr = String(Boolean(error));
+  if (orderDate.getAttribute("aria-invalid") !== invalidAttr) {
+    orderDate.setAttribute("aria-invalid", invalidAttr);
+  }
+  return !isInvalid && orderDate.validity.valid ? value : "";
 }
 
 function updateCheckout() {
@@ -288,9 +316,10 @@ cartList.addEventListener("click", event => {
 });
 document.querySelector(".checkout-fields").addEventListener("input", updateCheckout);
 document.querySelector(".checkout-fields").addEventListener("change", updateCheckout);
-orderDate.addEventListener("focus", () => updateOrderDate());
-orderDate.addEventListener("input", () => updateOrderDate());
-orderDate.addEventListener("change", () => updateOrderDate());
+orderDate.addEventListener("focus", () => updateOrderDate(orderDate.getAttribute("aria-invalid") === "true"));
+orderDate.addEventListener("input", () => updateOrderDate(false));
+orderDate.addEventListener("change", () => updateOrderDate(false));
+orderDate.addEventListener("blur", () => updateOrderDate(true));
 checkoutButton.addEventListener("click", () => {
   if (!cart.length) return;
   const url = whatsappOrder(cart, { ...updateCheckout(), date: updateOrderDate() });
